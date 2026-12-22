@@ -1,0 +1,32 @@
+name: IPA de AbueloOS Familia (sin firmar)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/ios-ipa.yml
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generar proyecto de Xcode
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Compilar sin firma
+        run: |
+          cd ios
+          xcodebuild -project AbueloOSFamilia.xcodeproj -scheme AbueloOSFamilia \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Empaquetar IPA
+        run: |
+          mkdir Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/AbueloOSFamilia.app Payload/
+          zip -qry AbueloOSFamilia.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AbueloOSFamilia-ipa
+          path: AbueloOSFamilia.ipa
